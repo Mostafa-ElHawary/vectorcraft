@@ -47,6 +47,11 @@ impl Listed {
 pub fn menu_tree_named(english_names: bool, listed: &Listed) -> Vec<(&'static str, Vec<Node>)> {
     let mut tree = built_in_tree(english_names, listed);
     crate::dialogs::plugin::place_commands(&mut tree);
+    // The AgencyOS build lists no upstream links: they lead out of the product to someone else's
+    // sites. One id list, checked in every menu, so a new copy of a link cannot slip through.
+    for (_, items) in tree.iter_mut() {
+        items.retain(|n| !matches!(n, Node::Item(it) if crate::community::hides(&it.command.id)));
+    }
     tree
 }
 
