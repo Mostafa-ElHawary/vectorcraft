@@ -37,12 +37,15 @@ pub(super) fn home(app: &mut VectorcraftApp, ui: &mut Ui, rect: egui::Rect) {
         .map(|s| Template::new(s.name.clone(), s.name.clone(), s.size_label()).page(s.width, s.height))
         .collect();
     let mut links = vec![];
-    let discord = crate::credits::discord_url(app);
+    // The AgencyOS build lists no community links: they lead out of the product to upstream's sites.
+    let discord = if crate::community::AGENCYOS_BUILD { String::new() } else { crate::credits::discord_url(app) };
     if !discord.is_empty() {
         links.push(StartLink::url(tl!("Join our Discord"), Some(IconId::new("message-circle")), discord).primary());
     }
-    for ((label, url), icon) in crate::community::link_urls(app).into_iter().zip(LINK_ICONS) {
-        links.push(StartLink::url(tl!(label), Some(IconId::new(icon)), url));
+    if !crate::community::AGENCYOS_BUILD {
+        for ((label, url), icon) in crate::community::link_urls(app).into_iter().zip(LINK_ICONS) {
+            links.push(StartLink::url(tl!(label), Some(IconId::new(icon)), url));
+        }
     }
     let mut pressed = None;
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::top_down(egui::Align::Min)));
@@ -66,8 +69,9 @@ pub(super) fn home(app: &mut VectorcraftApp, ui: &mut Ui, rect: egui::Rect) {
         .templates(&templates)
         .templates_title(tl!("Quickly start a new file"))
         .links(&links)
-        .links_title(tl!("Community"))
-        .section(StartPlace::AfterSections, |ui, _| learn(ui, &mut pressed));
+        .links_title(tl!("Community"));
+    // Learn is upstream's tutorial catalogue; the AgencyOS build ships the app without it.
+    let start = if crate::community::AGENCYOS_BUILD { start } else { start.section(StartPlace::AfterSections, |ui, _| learn(ui, &mut pressed)) };
     let out = with_env(&mut child, set_env, |ui| start.show(ui));
     for action in out.actions {
         run_action(app, action);
