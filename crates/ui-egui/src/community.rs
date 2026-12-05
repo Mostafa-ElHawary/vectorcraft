@@ -14,9 +14,25 @@ use crate::VectorcraftApp;
 /// Discord's brand colour (a colour, not a logo).
 const DISCORD: Color32 = Color32::from_rgb(0x58, 0x65, 0xF2);
 
+/// Whether this is the AgencyOS build of the editor.
+///
+/// One switch for every place that would otherwise show an upstream link: the app bar's Discord
+/// button, the Home screen's community links, About's links, the Help menu's link items and Learn.
+/// The URLs themselves stay in the command layer (`help.discord`, `help.website`, `help.appPage`,
+/// `help.github`), which the licence and attribution files name.
+pub(crate) const AGENCYOS_BUILD: bool = true;
+
+/// Whether the command with this id is hidden from the AgencyOS build.
+pub(crate) fn hides(id: &str) -> bool {
+    AGENCYOS_BUILD && matches!(id, "help.discord" | "help.website" | "help.appPage" | "help.github" | "window.learn")
+}
+
 /// The Discord button: the app's filled push button with no edge, as production's app bar drew it, with Discord's colour
 /// on its icon alone. It opens the community link.
 pub fn discord_button(app: &mut VectorcraftApp, ui: &mut Ui) {
+    if AGENCYOS_BUILD {
+        return;
+    }
     let icon = IconSpec::svg(IconId::new("message-circle")).data_color(DataColor::new(DISCORD));
     let shown = Button::new(tl!("Discord")).icon(icon).tooltip(tl!("Join the ArtCraft community on Discord (discord.gg/artcraft)")).show(ui);
     if shown.clicks > 0 {
