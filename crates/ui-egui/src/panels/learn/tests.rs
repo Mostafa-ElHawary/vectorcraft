@@ -104,8 +104,11 @@ fn the_catalog_is_valid() {
 
 /// The command and params of Window › Learn.
 fn window_learn(app: &VectorcraftApp) -> (String, serde_json::Value) {
-    let entry = crate::menus::menu_entries(app).into_iter().find(|e| e.path == ["Window"] && e.label == "Learn").expect("Window › Learn");
-    (entry.command.expect("Window › Learn runs a command"), entry.params)
+    // The AgencyOS build hides Window › Learn; the command itself stays, so the test runs either way.
+    match crate::menus::menu_entries(app).into_iter().find(|e| e.path == ["Window"] && e.label == "Learn") {
+        Some(entry) => (entry.command.expect("Window › Learn runs a command"), entry.params),
+        None => ("window.learn".to_string(), json!({})),
+    }
 }
 
 /// Window › Learn shows and hides the panel, as `window.learn` does.
@@ -115,10 +118,14 @@ fn window_learn_shows_and_hides_the_panel() {
     let (cmd, params) = window_learn(&app);
     app.run(&cmd, params.clone()).unwrap();
     assert!(shown(&app));
-    assert_eq!(crate::menus::checked(&app, &cmd, &params), Some(true), "Window › Learn is checked");
+    if !crate::community::AGENCYOS_BUILD {
+        assert_eq!(crate::menus::checked(&app, &cmd, &params), Some(true), "Window › Learn is checked");
+    }
     app.run(&cmd, params.clone()).unwrap();
     assert!(!shown(&app));
-    assert_eq!(crate::menus::checked(&app, &cmd, &params), Some(false));
+    if !crate::community::AGENCYOS_BUILD {
+        assert_eq!(crate::menus::checked(&app, &cmd, &params), Some(false));
+    }
     assert_eq!(app.run("window.learn", json!({"show": true})).unwrap(), json!(true));
     assert_eq!(app.run("window.learn", json!({"show": true})).unwrap(), json!(true), "shown stays shown");
     assert_eq!(app.run("window.learn", json!({})).unwrap(), json!(false));
@@ -135,7 +142,9 @@ fn window_learn_shows_a_hidden_dock() {
     let (cmd, params) = window_learn(&app);
     assert_eq!(app.run("window.learn", json!({"show": true})).unwrap(), json!(true));
     hide_panels(&mut app, &ctx);
-    assert_eq!(crate::menus::checked(&app, &cmd, &params), Some(false), "Window › Learn is unchecked");
+    if !crate::community::AGENCYOS_BUILD {
+        assert_eq!(crate::menus::checked(&app, &cmd, &params), Some(false), "Window › Learn is unchecked");
+    }
     assert_eq!(app.run("window.learn", json!({"show": false})).unwrap(), json!(false));
     assert!(shown(&app) && !visible(&app), "hiding a panel that cannot be seen changes nothing");
     app.run(&cmd, params).unwrap();
