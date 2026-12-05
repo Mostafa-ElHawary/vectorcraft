@@ -1,5 +1,7 @@
 name: vectorcraft-web-build
 on:
+  push:
+    branches: [agencyos-integration]
   workflow_dispatch:
 
 permissions:
