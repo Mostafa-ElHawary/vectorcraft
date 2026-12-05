@@ -67,8 +67,7 @@ pub(crate) fn discord_url(app: &mut VectorcraftApp) -> String {
 
 /// The About tab's contents.
 pub fn about_info(app: &mut VectorcraftApp) -> AboutInfo {
-    let discord = discord_url(app);
-    let links = crate::community::link_urls(app).map(|(label, url)| AboutLink::new(tl!(label), url));
+    let discord = if crate::community::AGENCYOS_BUILD { String::new() } else { discord_url(app) };
     let mut built_with =
         tl!("Part of ArtCraft. MIT OR Apache-2.0. Fonts: Source Sans 3, Inter, JetBrains Mono (OFL). Icons: Lucide (ISC) + VectorCraft.").to_string();
     // The GPU the window renders with, for bug reports (Preferences › Performance picks it).
@@ -77,9 +76,11 @@ pub fn about_info(app: &mut VectorcraftApp) -> AboutInfo {
         built_with.push_str(&crate::i18n::fmt(tl!("Graphics: {adapter}"), &[("adapter", adapter.as_str())]));
     }
     let mut info = AboutInfo::new(crate::os_window::name(), tl!("Open-source vector illustration in pure Rust."), crate::os_window::version())
-        .links(links)
         .built_with(built_with)
         .icon(crate::brand::image());
+    if !crate::community::AGENCYOS_BUILD {
+        info = info.links(crate::community::link_urls(app).map(|(label, url)| AboutLink::new(tl!(label), url)));
+    }
     if !discord.is_empty() {
         info = info.community(AboutLink::new(tl!("Join our Discord"), discord));
     }
