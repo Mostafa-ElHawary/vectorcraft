@@ -1,0 +1,45 @@
+name: vectorcraft-web-build
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: rust
+        run: |
+          rustup toolchain install 1.95 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.95
+          rustc --version
+          cargo --version
+      - name: trunk
+        run: |
+          curl -sSfL https://github.com/trunk-rs/trunk/releases/latest/download/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C "$HOME/.cargo/bin"
+          trunk --version
+      - name: build
+        working-directory: apps/vectorcraft-web
+        run: |
+          t0=$(date +%s)
+          trunk build --release
+          echo "BUILD_SECONDS=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
+      - name: measure
+        run: |
+          cd dist/web
+          echo "BUILD_SECONDS=$BUILD_SECONDS"
+          echo "--- files"; ls -la
+          echo "--- wasm raw"; find . -name '*.wasm' -printf '%p %s\n'
+          echo "--- wasm gzip"; for f in $(find . -name '*.wasm'); do printf '%s ' "$f"; gzip -9 -c "$f" | wc -c; done
+          echo "--- total raw"; find . -type f -printf '%s\n' | awk '{s+=$1} END {print s}'
+          echo "--- total gzip"; for f in $(find . -type f); do gzip -9 -c "$f"; done | wc -c
+          echo "--- isolation refs"; grep -o -E 'SharedArrayBuffer|crossOriginIsolated|Atomics' *.js 2>/dev/null | sort | uniq -c
+          echo "--- index head"; head -c 300 index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vectorcraft-web-dist
+          path: dist/web
+          retention-days: 7
